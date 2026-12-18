@@ -118,9 +118,14 @@ h1{font-size:30px;letter-spacing:.2em;font-weight:800}
 .card.wide2{max-width:780px;text-align:left}
 .arsTop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .arsTop b.t{font-size:20px;letter-spacing:.18em}
+.pv{position:relative;margin:0 0 8px}
+#aView{display:block;width:100%;height:150px;touch-action:none;border-radius:10px;background:radial-gradient(ellipse at 50% 62%,rgba(120,150,90,.24),rgba(255,255,255,.03) 72%);border:1px solid rgba(255,255,255,.1);cursor:grab}
+.pv span{position:absolute;right:8px;bottom:5px;font-size:10px;color:rgba(230,235,225,.45);pointer-events:none;letter-spacing:.06em}
+@media (max-height:420px){#aView{height:104px}}
 .tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
 .tabs button{font-size:11px;padding:7px 2px;position:relative;flex:1 1 22%;min-width:68px}
 .tabs button.lk{opacity:.55}
+@media (max-height:420px){.tabs{gap:4px;margin-bottom:6px}.tabs button{flex:1 1 6.5%;min-width:52px;font-size:9px;letter-spacing:0;white-space:nowrap;padding:5px 1px}}
 .arsBody{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}
 @media (max-width:560px){.arsBody{grid-template-columns:1fr}}
 .wname{font-size:22px;font-weight:800;letter-spacing:.1em}
@@ -204,7 +209,7 @@ body.touch #ammo{bottom:calc(var(--b) + 208px)}
 <div class="arsTop"><b class="t">ARSENAL</b><span class="money" style="margin:0">R$ <b id="aMoney">0</b></span><button class="big alt sm" id="aBack" style="margin:0">VOLTAR</button></div>
 <div class="tabs" id="aTabs"></div>
 <div class="arsBody">
-<div><div class="wname" id="aName"></div><div class="sub" id="aModel" style="margin:0 0 8px"></div><div id="aBars"></div><div class="act" id="aAct"></div></div>
+<div><div class="wname" id="aName"></div><div class="sub" id="aModel" style="margin:0 0 8px"></div><div class="pv"><canvas id="aView"></canvas><span>arraste para girar</span></div><div id="aBars"></div><div class="act" id="aAct"></div></div>
 <div id="aUp"></div>
 </div>
 </div></div>
@@ -960,6 +965,7 @@ function renderArs(){
 const k=arsSel,W=WEAPONS[k];ensureLoad();
 $('aMoney').textContent=money();
 $('aTabs').innerHTML=GUN_ORDER.map(g=>'<button data-g="'+g+'" class="'+(g===k?'on':'')+(S.own[g]?'':' lk')+'">'+WEAPONS[g].name+(S.own[g]&&S.load.indexOf(g)>=0?' ✓':'')+'</button>').join('');
+pvShow(k);
 $('aName').textContent=W.name;$('aModel').textContent=W.model+' · '+(W.auto?'automática':W.bolt?'ferrolho':'semiautomática');
 const cur=statsOf(k,true),base=statsOf(k,false);
 $('aBars').innerHTML=cur.map((s,i)=>'<div class="bar"><span>'+s[0]+'</span><div><i style="width:'+s[1]+'%"></i></div><em>'+s[1]+(s[1]>base[i][1]?'<small style="color:#a8d47a">+</small>':'')+'</em></div>').join('');
@@ -987,6 +993,51 @@ else setSyncMsg(ok?'Código copiado.':'Selecione o texto e copie manualmente.')}
 $('cRest').addEventListener('click',()=>{if(readCode($('cCode').value)){setSyncMsg('Restaurado. Saldo: R$ '+money());$('cCode').value='';syncSoon()}else setSyncMsg('Código inválido.')});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ghCfg().token)syncSoon()});
 if(ghCfg().token)setTimeout(()=>syncNow(false),1500);
+let pvR=null,pvScene=null,pvCam=null,pvPivot=null,pvKey='',pvYaw=0,pvPitch=.18,pvVel=.008,pvDrag=false,pvLx=0,pvLy=0,pvRun=false,pvInit=false,pvW=0,pvH=0;
+const pvCache={};
+function pvSetup(){
+if(pvInit)return !!pvR;pvInit=true;
+const cv=$('aView');
+try{pvR=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});pvR.setClearColor(0x000000,0)}catch(e){pvR=null;$('aView').parentNode.style.display='none';return false}
+pvScene=new THREE.Scene();pvCam=new THREE.PerspectiveCamera(28,2,.1,50);pvCam.position.set(0,0,5.2);
+pvScene.add(new THREE.AmbientLight(0xffffff,.8));
+const d1=new THREE.DirectionalLight(0xffffff,.9);d1.position.set(2,3,4);pvScene.add(d1);
+const d2=new THREE.DirectionalLight(0x8fa0b0,.4);d2.position.set(-3,-1,-2);pvScene.add(d2);
+pvPivot=new THREE.Group();pvScene.add(pvPivot);
+cv.addEventListener('pointerdown',e=>{pvDrag=true;pvLx=e.clientX;pvLy=e.clientY;pvVel=0;try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+cv.addEventListener('pointermove',e=>{if(!pvDrag)return;const dx=e.clientX-pvLx,dy=e.clientY-pvLy;pvLx=e.clientX;pvLy=e.clientY;pvYaw+=dx*.012;pvVel=dx*.012;pvPitch=clamp(pvPitch+dy*.008,-.7,.7)});
+const up=()=>{pvDrag=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+return true;
+}
+function pvModel(k){
+if(pvCache[k])return pvCache[k];
+const g=new THREE.Group();VMB[k](g);g.scale.set(1,1,1);g.position.set(0,0,0);
+g.children.slice().forEach(c=>{if(c.material===vmMats.glove||c.material===vmMats.skin)g.remove(c)});
+g.updateMatrixWorld(true);
+const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3()),s=b.getSize(new THREE.Vector3());
+g.position.set(-c.x,-c.y,-c.z);
+const w=new THREE.Group();w.add(g);w.rotation.y=-Math.PI/2;w.userData.len=Math.max(s.z,.1);w.userData.h=Math.max(s.y,.1);
+pvCache[k]=w;return w;
+}
+function pvFit(){
+const w=pvPivot.children[0];if(!w||!pvW)return;
+const visH=2*5.2*Math.tan(14*Math.PI/180),visW=visH*pvW/pvH;
+w.scale.setScalar(Math.min(visW*.8/w.userData.len,visH*.62/w.userData.h,visH*.7/(w.userData.len*.3)));
+}
+function pvShow(k){
+if(!pvSetup())return;
+if(k!==pvKey){pvKey=k;while(pvPivot.children.length)pvPivot.remove(pvPivot.children[0]);pvPivot.add(pvModel(k));pvFit()}
+if(!pvRun){pvRun=true;requestAnimationFrame(pvFrame)}
+}
+function pvFrame(){
+if(!$('ars').classList.contains('show')){pvRun=false;return}
+requestAnimationFrame(pvFrame);
+const cv=$('aView'),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+if(w!==pvW||h!==pvH){pvW=w;pvH=h;pvR.setPixelRatio(Math.min(window.devicePixelRatio||1,2));pvR.setSize(w,h,false);pvCam.aspect=w/h;pvCam.updateProjectionMatrix();pvFit()}
+if(!pvDrag){pvYaw+=pvVel;pvVel+=(.008-pvVel)*.05;pvPitch+=(.18-pvPitch)*.03}
+pvPivot.rotation.set(pvPitch,pvYaw,0,'YXZ');
+pvR.render(pvScene,pvCam);
+}
 let hudDirty=true;const mapC=$('map'),mctx=mapC.getContext('2d'),crossEl=$('cross');let mapR=56,lastGap=-1,lastAdsV=-1;
 function sizeMap(){const d=Math.min(window.devicePixelRatio||1,2),w=mapC.clientWidth||112;mapR=w/2;mapC.width=w*d;mapC.height=w*d;mctx.setTransform(d,0,0,d,0,0)}
 function updateHud(dt){
@@ -1094,7 +1145,7 @@ updateFx(dt);
 function render(){renderer.clear();renderer.render(scene,camera);if(state==='playing'||state==='paused'){renderer.clearDepth();renderer.render(vmScene,vmCam)}}
 function frame(now){if(!window.__noLoop)requestAnimationFrame(frame);if(now-last<(state==='playing'?0:state==='paused'?95:30))return;const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);render()}
 renderMenu();requestAnimationFrame(frame);
-window.__g={step:(dt,n)=>{for(let i=0;i<(n||1);i++)step(dt||1/60);render()},get state(){return state},P,get enemies(){return enemies},get wave(){return wave},get score(){return score},get kills(){return kills},get inv(){return inv},get cur(){return cur},get inWave(){return inWave},get E(){return E},get ads(){return ads},get adsT(){return adsT},get RS(){return RS},get owned(){return owned},get hp(){return P.hp},set fire(v){fireHeld=v;if(v)fireBuf=.22},setAds,startGame,spawnEnemy,makeEnemy,hurt,S,setWeapon,reload,switchNext,setSlot,obstacles,get pickups(){return pickups},spreadNow,eff,WEAPONS,shootOnce:fire,makeEnemy,get grenades(){return grenades},throwGrenade,findCover,wsNow,pickType,damageEnemy,hurt,startWave,giveWeapon,money,buyWeapon,buyUpgrade,syncNow,makeCode,readCode,loadout,rollCt,ctEvent,earn,upCost,get curCt(){return curCt},set curCt(v){curCt=v},get runCash(){return runCash},look,get camFov(){return camera.fov},sfx};
+window.__g={step:(dt,n)=>{for(let i=0;i<(n||1);i++)step(dt||1/60);render()},get state(){return state},P,get enemies(){return enemies},get wave(){return wave},get score(){return score},get kills(){return kills},get inv(){return inv},get cur(){return cur},get inWave(){return inWave},get E(){return E},get ads(){return ads},get adsT(){return adsT},get RS(){return RS},get owned(){return owned},get hp(){return P.hp},get pvYaw(){return pvYaw},get pvKey(){return pvKey},set fire(v){fireHeld=v;if(v)fireBuf=.22},setAds,startGame,spawnEnemy,makeEnemy,hurt,S,setWeapon,reload,switchNext,setSlot,obstacles,get pickups(){return pickups},spreadNow,eff,WEAPONS,shootOnce:fire,makeEnemy,get grenades(){return grenades},throwGrenade,findCover,wsNow,pickType,damageEnemy,hurt,startWave,giveWeapon,money,buyWeapon,buyUpgrade,syncNow,makeCode,readCode,loadout,rollCt,ctEvent,earn,upCost,get curCt(){return curCt},set curCt(v){curCt=v},get runCash(){return runCash},look,get camFov(){return camera.fov},sfx};
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});})();
 </script>
 </body>
