@@ -62,7 +62,9 @@ body.touch #ammo{bottom:calc(var(--b) + 196px);right:calc(var(--r) + 22px)}
 #toast.show{opacity:1}
 .btn{position:absolute;pointer-events:auto;border-radius:50%;background:rgba(20,26,22,.45);border:2px solid rgba(230,235,225,.45);color:#eef2ea;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;letter-spacing:.06em}
 #bFire{width:96px;height:96px;right:calc(var(--r) + 28px);bottom:calc(var(--b) + 34px);background:rgba(160,40,30,.42);border-color:rgba(255,190,180,.6);font-size:13px}
-#bFire.on{background:rgba(200,50,35,.7)}
+#bFire.on,#bFire2.on{background:rgba(200,50,35,.7)}
+#bFire2{display:none;width:78px;height:78px;left:calc(var(--l) + 34px);bottom:calc(var(--b) + 172px);background:rgba(160,40,30,.42);border-color:rgba(255,190,180,.6);font-size:11px}
+@media (orientation:landscape){#bFire2{display:flex}}
 #bAds{width:64px;height:64px;right:calc(var(--r) + 134px);bottom:calc(var(--b) + 44px)}
 #bAds.on{background:rgba(120,150,80,.65)}
 #bReload,#bSwitch{font-size:10px}
@@ -174,6 +176,7 @@ body.touch #ammo{bottom:calc(var(--b) + 208px)}
 <div id="joyhint">arraste<br>para andar</div>
 <div id="joy"><div id="knob"></div></div>
 <div class="btn" id="bFire">ATIRAR</div>
+<div class="btn" id="bFire2">ATIRAR</div>
 <div class="btn" id="bAds">MIRAR</div>
 <div class="btn" id="bReload">RECAR.</div>
 <div class="btn" id="bSwitch">ARMA</div>
@@ -187,13 +190,13 @@ body.touch #ammo{bottom:calc(var(--b) + 208px)}
 <div class="money">Saldo <b>R$ <span id="mMoney">0</span></b></div>
 <button class="big" id="bPlay">JOGAR</button><br>
 <button class="big alt sm" id="bArs">ARSENAL</button><button class="big alt sm" id="bCfg">DADOS</button>
-<div class="set"><label>Sensibilidade <input type="range" id="sens" min="0.4" max="2.2" step="0.1"></label><button id="bSnd">Som: ligado</button></div>
+<div class="set"><label>Sensibilidade <input type="range" id="sens" min="0.4" max="2.2" step="0.1"></label><label id="sensLw">Na horizontal <input type="range" id="sensL" min="0.4" max="3" step="0.1"></label><button id="bSnd">Som: ligado</button></div>
 </div>
 <div class="col">
 <div class="lab">NÍVEL DE AMEAÇA</div><div class="seg" id="mThreat"></div><div class="info" id="mThreatInfo"></div>
 <div class="lab">ARMAS NESTA PARTIDA</div><div class="ldl" id="mLoad"></div>
 <div class="lab">CONTRATOS DESTA PARTIDA</div><div id="mCt"></div>
-<div class="hint" id="hintTouch">Esquerda: andar. Direita: olhar. MIRAR liga o zoom: parado e com zoom a arma fica bem mais precisa.<br><span id="rot">Gire o celular na horizontal para jogar melhor.</span></div>
+<div class="hint" id="hintTouch">Esquerda: andar. Direita: olhar. MIRAR liga o zoom: parado e com zoom a arma fica bem mais precisa. Na horizontal há um segundo ATIRAR à esquerda: atire com o polegar esquerdo e mire com o direito.<br><span id="rot">Gire o celular na horizontal para jogar melhor.</span></div>
 <div class="hint" id="hintKey">WASD anda, mouse olha, clique atira, botão direito segura a mira, R recarrega, 1 a 6 ou roda do mouse trocam de arma, Esc pausa.</div>
 </div>
 </div></div>
@@ -244,7 +247,7 @@ body.touch #ammo{bottom:calc(var(--b) + 208px)}
 const $=id=>document.getElementById(id);
 const KEY='linha-de-frente-v1';
 function loadSave(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
-const S=Object.assign({bestWave:0,bestScore:0,bestAcc:0,totalKills:0,games:0,own:null,sens:1,sound:true,dev:null,earn:null,spend:null,up:null,load:null,threat:1},loadSave());
+const S=Object.assign({bestWave:0,bestScore:0,bestAcc:0,totalKills:0,games:0,own:null,sens:1,sensL:null,sound:true,dev:null,earn:null,spend:null,up:null,load:null,threat:1},loadSave());
 if(!S.own){S.own={pistol:1};if(S.shotgun)S.own.shotgun=1;if(S.rifle)S.own.m4=1}
 if(!S.dev)S.dev='d'+Math.random().toString(36).slice(2,8);
 if(!S.earn)S.earn={};if(!S.spend)S.spend={};if(!S.up)S.up={};if(!(S.threat>=1&&S.threat<=3))S.threat=1;
@@ -926,7 +929,7 @@ $('mThreat').innerHTML=THREAT.map((t,i)=>'<button data-t="'+(i+1)+'" class="'+((
 $('mThreatInfo').textContent=['Ritmo normal.','Inimigos como se você estivesse 2 ondas à frente.','Inimigos como se você estivesse 4 ondas à frente.'][(S.threat||1)-1];
 $('mLoad').innerHTML=loadout().map(k=>'<span>'+WEAPONS[k].name+'</span>').join('');
 $('mCt').innerHTML=ctHtml(nextCt);
-$('sens').value=S.sens;$('bSnd').textContent='Som: '+(S.sound?'ligado':'desligado');
+$('sens').value=S.sens;$('sensL').value=S.sensL||S.sens;$('sensLw').style.display=isTouch?'':'none';$('bSnd').textContent='Som: '+(S.sound?'ligado':'desligado');
 }
 $('mThreat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.threat=+b.dataset.t;persist();renderMenu()});
 $('bArs').addEventListener('click',()=>{arsSel=arsSel||'pistol';renderArs();showOv('ars')});
@@ -1009,29 +1012,32 @@ let toastT=null;function toast(m){if(!m)return;const t=$('toast');t.textContent=
 function banner(a,b){const el=$('banner');el.innerHTML=a+(b?'<small>'+b+'</small>':'');el.classList.remove('show');void el.offsetWidth;el.classList.add('show')}
 const roles={};let joyId=null;const joy=$('joy'),knob=$('knob'),JR=55;
 function inGame(e){return state==='playing'&&!(e.target.closest&&e.target.closest('.ov'))}
-function releaseTouches(){for(const k in roles)delete roles[k];joyId=null;jx=jy=0;joy.style.display='none';fireHeld=false;$('bFire').classList.remove('on')}
+function releaseTouches(){for(const k in roles)delete roles[k];joyId=null;jx=jy=0;joy.style.display='none';fireHeld=false;$('bFire').classList.remove('on');$('bFire2').classList.remove('on')}
 document.addEventListener('touchstart',e=>{
 if(!inGame(e))return;e.preventDefault();
 for(const t of e.changedTouches){
-const el=t.target,c=s=>el.closest&&el.closest(s);let role='look';
-if(c('#bFire')){role='fire';fireHeld=true;fireBuf=.22;$('bFire').classList.add('on')}
+const el=t.target,c=s=>el.closest&&el.closest(s);let role='look',b='',nl=0;
+if(c('#bFire')){role='fire';b='bFire';fireHeld=true;fireBuf=.22;$('bFire').classList.add('on')}
+else if(c('#bFire2')){role='fire';b='bFire2';nl=1;fireHeld=true;fireBuf=.22;$('bFire2').classList.add('on')}
 else if(c('#bAds')){role='btn';setAds(!ads)}
 else if(c('#bReload')){role='btn';reload()}
 else if(c('#bSwitch')){role='btn';switchNext()}
 else if(c('#bPause')){role='btn';pauseGame()}
 else if(t.clientX<innerWidth*.42&&joyId===null){role='move';joyId=t.identifier;joy.style.left=t.clientX+'px';joy.style.top=t.clientY+'px';joy.style.display='block';knob.style.transform='';$('joyhint').style.display='none'}
-roles[t.identifier]={role,x:t.clientX,y:t.clientY,ox:t.clientX,oy:t.clientY};
+roles[t.identifier]={role,b,nl,x:t.clientX,y:t.clientY,ox:t.clientX,oy:t.clientY,t:performance.now()};
 }
 },{passive:false});
 document.addEventListener('touchmove',e=>{
 if(state!=='playing')return;e.preventDefault();
 for(const t of e.changedTouches){const r=roles[t.identifier];if(!r)continue;
-if(r.role==='look'||r.role==='fire')look(t.clientX-r.x,t.clientY-r.y,.0055);
+if(r.role==='look'||(r.role==='fire'&&!r.nl)){const dx=t.clientX-r.x,dy=t.clientY-r.y,now=performance.now();let k=.0055;
+if(innerWidth>innerHeight){const v=Math.hypot(dx,dy)/Math.max(8,now-r.t);k*=(S.sensL||S.sens)/S.sens*(1+1.2*clamp((v-.35)/1.2,0,1))}
+r.t=now;look(dx,dy,k)}
 else if(r.role==='move'){let dx=t.clientX-r.ox,dy=t.clientY-r.oy;const l=Math.hypot(dx,dy);if(l>JR){dx*=JR/l;dy*=JR/l}const n=Math.hypot(dx,dy)/JR;const dz=n<.12?0:1;jx=dx/JR*dz;jy=dy/JR*dz;knob.style.transform='translate('+dx+'px,'+dy+'px)'}
 r.x=t.clientX;r.y=t.clientY}
 },{passive:false});
 function tEnd(e){for(const t of e.changedTouches){const r=roles[t.identifier];if(!r)continue;
-if(r.role==='fire'){fireHeld=Object.keys(roles).some(k=>k!=String(t.identifier)&&roles[k].role==='fire');if(!fireHeld)$('bFire').classList.remove('on')}
+if(r.role==='fire'){const o=Object.keys(roles).filter(k=>k!=String(t.identifier)).map(k=>roles[k]);fireHeld=o.some(x=>x.role==='fire');if(!o.some(x=>x.b===r.b))$(r.b).classList.remove('on')}
 if(r.role==='move'){joyId=null;jx=jy=0;joy.style.display='none'}
 delete roles[t.identifier]}}
 document.addEventListener('touchend',tEnd,{passive:false});document.addEventListener('touchcancel',tEnd,{passive:false});
@@ -1058,6 +1064,7 @@ $('bMenu').addEventListener('click',quitToMenu);
 $('bResume').addEventListener('click',resumeGame);
 $('bQuit').addEventListener('click',()=>{persist();quitToMenu()});
 $('sens').addEventListener('input',e=>{S.sens=parseFloat(e.target.value)||1;persist()});
+$('sensL').addEventListener('input',e=>{S.sensL=parseFloat(e.target.value)||1;persist()});
 $('bSnd').addEventListener('click',()=>{S.sound=!S.sound;persist();initAudio();if(master)master.gain.value=S.sound?.7:0;renderMenu()});
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);const a=w/h;camera.aspect=a;baseFov=a<1?88:72;camZoom=-1;camera.fov=baseFov;camera.updateProjectionMatrix();vmCam.aspect=a;vmCam.fov=a<1?75:60;vmCam.updateProjectionMatrix();sizeMap()}
 renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();pauseGame()});
