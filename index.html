@@ -255,7 +255,8 @@ $(isTouch?'hintKey':'hintTouch').style.display='none';
 let renderer;
 if(!window.THREE){$('nogl').textContent='Não consegui carregar o motor 3D. Verifique a internet e abra de novo.';$('nogl').style.display='flex';$('menu').classList.remove('show');return}
 try{renderer=new THREE.WebGLRenderer({antialias:!isTouch,powerPreference:'high-performance'})}catch(e){$('nogl').style.display='flex';$('menu').classList.remove('show');return}
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isTouch?2:1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+let mapF=0,lastVo=-1,lastDo=-1;
 renderer.autoClear=false;
 $('view').appendChild(renderer.domElement);
 const H=32; // metade do tamanho da arena
@@ -972,8 +973,8 @@ if(ghCfg().token)setTimeout(()=>syncNow(false),1500);
 let hudDirty=true;const mapC=$('map'),mctx=mapC.getContext('2d'),crossEl=$('cross');let mapR=56,lastGap=-1,lastAdsV=-1;
 function sizeMap(){const d=Math.min(window.devicePixelRatio||1,2),w=mapC.clientWidth||112;mapR=w/2;mapC.width=w*d;mapC.height=w*d;mctx.setTransform(d,0,0,d,0,0)}
 function updateHud(dt){
-vig=Math.max(0,vig-dt*1.4);const low=P.hp<35?.25+Math.sin(performance.now()/250)*.1:0;$('vig').style.opacity=Math.max(vig,low);
-dmgT=Math.max(0,dmgT-dt*1.2);const dd=$('dmg');dd.style.opacity=dmgT;if(dmgT>0)dd.style.transform='rotate('+dmgA+'rad)';
+vig=Math.max(0,vig-dt*1.4);const low=P.hp<35?.25+Math.sin(performance.now()/250)*.1:0;{const vo=Math.round(Math.max(vig,low)*50)/50;if(vo!==lastVo){lastVo=vo;$('vig').style.opacity=vo}}
+dmgT=Math.max(0,dmgT-dt*1.2);const dd=$('dmg');{const dov=Math.round(dmgT*50)/50;if(dov!==lastDo){lastDo=dov;dd.style.opacity=dov}}if(dmgT>0)dd.style.transform='rotate('+dmgA+'rad)';
 if(hitT>0){hitT-=dt;if(hitT<=0)$('hitm').className=''}
 const W=WEAPONS[cur],a=ease(adsT);
 const f=innerHeight/2/Math.tan(camera.fov*Math.PI/360),gap=clamp(Math.round(Math.tan(spreadNow())*f),3,80);
@@ -991,7 +992,7 @@ $('hWn').textContent=W.name+' · '+(W.auto?'AUTO':'SEMI')+(owned.length>1?'  ('+
 $('hRl').textContent=reloadT>0?'RECARREGANDO':(st.mag===0&&st.res===0?'SEM MUNIÇÃO':(st.mag<=Math.ceil(E.mag*.25)?'RECARREGUE':''));
 }
 if(reloadT>0&&$('hRl').textContent!=='RECARREGANDO')hudDirty=true;
-drawMap();
+if((mapF=(mapF+1)%3)===0)drawMap();
 }
 function drawMap(){
 const c=mctx,R=mapR,sc=R/26,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
@@ -1070,7 +1071,7 @@ else if(state==='menu'){menuT+=dt;const a=menuT*.06;camera.position.set(Math.sin
 updateFx(dt);
 }
 function render(){renderer.clear();renderer.render(scene,camera);if(state==='playing'||state==='paused'){renderer.clearDepth();renderer.render(vmScene,vmCam)}}
-function frame(now){if(!window.__noLoop)requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);render()}
+function frame(now){if(!window.__noLoop)requestAnimationFrame(frame);if(now-last<(state==='playing'?0:state==='paused'?95:30))return;const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);render()}
 renderMenu();requestAnimationFrame(frame);
 window.__g={step:(dt,n)=>{for(let i=0;i<(n||1);i++)step(dt||1/60);render()},get state(){return state},P,get enemies(){return enemies},get wave(){return wave},get score(){return score},get kills(){return kills},get inv(){return inv},get cur(){return cur},get inWave(){return inWave},get E(){return E},get ads(){return ads},get adsT(){return adsT},get RS(){return RS},get owned(){return owned},get hp(){return P.hp},set fire(v){fireHeld=v;if(v)fireBuf=.22},setAds,startGame,spawnEnemy,makeEnemy,hurt,S,setWeapon,reload,switchNext,setSlot,obstacles,get pickups(){return pickups},spreadNow,eff,WEAPONS,shootOnce:fire,makeEnemy,get grenades(){return grenades},throwGrenade,findCover,wsNow,pickType,damageEnemy,hurt,startWave,giveWeapon,money,buyWeapon,buyUpgrade,syncNow,makeCode,readCode,loadout,rollCt,ctEvent,earn,upCost,get curCt(){return curCt},set curCt(v){curCt=v},get runCash(){return runCash},look,get camFov(){return camera.fov},sfx};
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});})();
