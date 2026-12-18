@@ -118,8 +118,8 @@ h1{font-size:30px;letter-spacing:.2em;font-weight:800}
 .card.wide2{max-width:780px;text-align:left}
 .arsTop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .arsTop b.t{font-size:20px;letter-spacing:.18em}
-.tabs{display:flex;gap:5px;margin-bottom:10px}
-.tabs button{font-size:11px;padding:7px 2px;position:relative}
+.tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.tabs button{font-size:11px;padding:7px 2px;position:relative;flex:1 1 22%;min-width:68px}
 .tabs button.lk{opacity:.55}
 .arsBody{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}
 @media (max-width:560px){.arsBody{grid-template-columns:1fr}}
@@ -339,7 +339,7 @@ master=ac.createGain();master.gain.value=S.sound?0.7:0;master.connect(ac.destina
 noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
 const o=ac.createOscillator(),g=ac.createGain();g.gain.value=0;o.connect(g).connect(master);o.start();o.stop(ac.currentTime+0.05);
 }
-const SND={pistol:{f0:3600,f1:450,d:.18,v:.75,th:150},shotgun:{f0:2400,f1:180,d:.45,v:1,th:85},smg:{f0:4600,f1:900,d:.1,v:.5,th:190},ak:{f0:3800,f1:420,d:.17,v:.7,th:130},sniper:{f0:3000,f1:260,d:.7,v:1,th:70},boom:{f0:1200,f1:70,d:.8,v:1,th:50},rifle:{f0:4200,f1:650,d:.13,v:.55,th:170},enemy:{f0:2600,f1:350,d:.2,v:.5,th:120}};
+const SND={pistol:{f0:3600,f1:450,d:.18,v:.75,th:150},shotgun:{f0:2400,f1:180,d:.45,v:1,th:85},smg:{f0:4600,f1:900,d:.1,v:.5,th:190},ak:{f0:3800,f1:420,d:.17,v:.7,th:130},sniper:{f0:3000,f1:260,d:.7,v:1,th:70},revolver:{f0:2800,f1:200,d:.3,v:.95,th:95},p90:{f0:5200,f1:1100,d:.08,v:.42,th:220},scar:{f0:3600,f1:380,d:.16,v:.75,th:120},m249:{f0:3400,f1:300,d:.15,v:.8,th:105},mk14:{f0:3200,f1:300,d:.3,v:.9,th:90},aa12:{f0:2300,f1:170,d:.35,v:.95,th:80},m82:{f0:2600,f1:200,d:.9,v:1,th:55},boom:{f0:1200,f1:70,d:.8,v:1,th:50},rifle:{f0:4200,f1:650,d:.13,v:.55,th:170},enemy:{f0:2600,f1:350,d:.2,v:.5,th:120}};
 function out(pan){if(pan!==undefined&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=clamp(pan,-1,1);p.connect(master);return p}return master}
 function sGun(kind,vol,pan){
 if(!ac||!S.sound)return;const c=SND[kind],t=ac.currentTime,dest=out(pan);vol=(vol===undefined?1:vol)*c.v;
@@ -382,13 +382,20 @@ let tIdx=0;
 function tracer(a,b,col){const t=tracers[tIdx++%tracers.length];const p=t.l.geometry.attributes.position.array;p[0]=a.x;p[1]=a.y;p[2]=a.z;p[3]=b.x;p[4]=b.y;p[5]=b.z;t.l.geometry.attributes.position.needsUpdate=true;t.l.material.color.setHex(col||0xffe2a0);t.l.material.opacity=0.85;t.life=0.07;t.l.visible=true}
 const flashTex=ctex(64,64,(g,w,h)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,250,220,1)');gr.addColorStop(.3,'rgba(255,190,80,.9)');gr.addColorStop(1,'rgba(255,120,20,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
 const flashMat=new THREE.SpriteMaterial({map:flashTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true});
-const GUN_ORDER=['pistol','smg','shotgun','m4','ak','sniper'];
+const GUN_ORDER=['pistol','revolver','smg','p90','shotgun','aa12','m4','scar','ak','mk14','m249','sniper','m82'];
 const WEAPONS={
 pistol:{name:'PISTOLA',model:'Glock 17 · 9 mm',dmg:24,rate:.17,mag:17,start:Infinity,max:Infinity,pick:0,spread:.011,bloom:0,maxBloom:0,pellets:1,reload:1.5,rv:.02,rh:.006,snd:'pistol',range:55,fall:22,auto:false,chamber:true,zoom:1.25,adsSpread:.45,magnet:true,top:.08,mv:1.05},
 shotgun:{name:'ESCOPETA',model:'Remington 870 · calibre 12',dmg:13,rate:.95,mag:6,start:24,max:48,pick:6,spread:.065,bloom:0,maxBloom:0,pellets:9,reload:2,rv:.05,rh:.012,snd:'shotgun',range:30,fall:8,auto:false,chamber:false,shell:true,shellStart:.45,shellT:.5,zoom:1.2,adsSpread:.7,magnet:false,top:.06,mv:.97},
 smg:{name:'MP5',model:'HK MP5 · 9 mm',dmg:16,rate:.075,mag:30,start:120,max:270,pick:30,spread:.015,bloom:.0035,maxBloom:.04,pellets:1,reload:1.8,rv:.009,rh:.007,snd:'smg',range:45,fall:30,auto:true,chamber:true,zoom:1.5,adsSpread:.42,magnet:true,top:.08,mv:1.04},
 ak:{name:'AK-47',model:'AK-47 · 7,62 mm',dmg:29,rate:.105,mag:30,start:90,max:180,pick:30,spread:.014,bloom:.0075,maxBloom:.07,pellets:1,reload:2.3,rv:.022,rh:.014,snd:'ak',range:80,fall:55,auto:true,chamber:true,zoom:1.6,adsSpread:.45,magnet:true,top:.085,mv:.98},
 sniper:{name:'M24',model:'Remington M24 · 7,62 mm',dmg:105,rate:1.25,mag:5,start:20,max:40,pick:5,spread:.02,bloom:0,maxBloom:0,pellets:1,reload:2.8,rv:.05,rh:.01,snd:'sniper',range:140,fall:1e9,auto:false,chamber:false,bolt:true,scope:true,zoom:4,adsSpread:.03,magnet:false,top:.09,mv:.92},
+revolver:{name:'REVÓLVER',model:'Colt Python · .357 Magnum',dmg:58,rate:.48,mag:6,start:36,max:66,pick:6,spread:.008,bloom:0,maxBloom:0,pellets:1,reload:2.6,rv:.055,rh:.012,snd:'revolver',range:60,fall:30,auto:false,chamber:false,zoom:1.3,adsSpread:.4,magnet:true,top:.08,mv:1.02},
+p90:{name:'P90',model:'FN P90 · 5,7 mm',dmg:14,rate:.062,mag:50,start:150,max:300,pick:50,spread:.016,bloom:.003,maxBloom:.035,pellets:1,reload:2.2,rv:.007,rh:.006,snd:'p90',range:40,fall:26,auto:true,chamber:true,zoom:1.4,adsSpread:.45,magnet:true,top:.08,mv:1.03},
+scar:{name:'SCAR-H',model:'FN SCAR-H · 7,62 mm',dmg:38,rate:.14,mag:20,start:80,max:160,pick:20,spread:.012,bloom:.009,maxBloom:.06,pellets:1,reload:2.4,rv:.03,rh:.016,snd:'scar',range:95,fall:70,auto:true,chamber:true,zoom:1.8,adsSpread:.4,magnet:true,top:.085,mv:.97},
+m249:{name:'M249',model:'M249 SAW · 5,56 mm',dmg:25,rate:.075,mag:100,start:200,max:400,pick:100,spread:.022,bloom:.006,maxBloom:.08,pellets:1,reload:4.8,rv:.018,rh:.016,snd:'m249',range:85,fall:55,auto:true,chamber:true,zoom:1.5,adsSpread:.5,magnet:true,top:.085,mv:.86},
+mk14:{name:'MK14',model:'Mk 14 EBR · 7,62 mm',dmg:68,rate:.3,mag:10,start:50,max:100,pick:10,spread:.006,bloom:0,maxBloom:0,pellets:1,reload:2.4,rv:.04,rh:.01,snd:'mk14',range:120,fall:90,auto:false,chamber:true,zoom:2.6,adsSpread:.22,magnet:true,top:.09,mv:.94},
+aa12:{name:'AA-12',model:'AA-12 · calibre 12',dmg:8,rate:.26,mag:8,start:48,max:96,pick:8,spread:.07,bloom:0,maxBloom:0,pellets:8,reload:3.2,rv:.035,rh:.015,snd:'aa12',range:28,fall:8,auto:true,chamber:true,zoom:1.2,adsSpread:.7,magnet:false,top:.06,mv:.95},
+m82:{name:'BARRETT',model:'Barrett M82 · .50 BMG',dmg:160,rate:1,mag:5,start:15,max:30,pick:5,spread:.015,bloom:0,maxBloom:0,pellets:1,reload:3.4,rv:.07,rh:.02,snd:'m82',range:180,fall:1e9,auto:false,chamber:false,scope:true,zoom:5,adsSpread:.025,magnet:false,top:.09,mv:.85},
 m4:{name:'M4A1',model:'M4A1 · 5,56 mm',dmg:21,rate:.085,mag:30,start:90,max:210,pick:30,spread:.011,bloom:.0045,maxBloom:.045,pellets:1,reload:2,rv:.013,rh:.008,snd:'rifle',range:75,fall:50,auto:true,chamber:true,zoom:1.7,adsSpread:.4,magnet:true,top:.085,mv:1}
 };
 const UNLOCK_AT={smg:2,shotgun:3,m4:5,ak:7,sniper:9};
@@ -397,7 +404,7 @@ function eff(k){
 const W=WEAPONS[k],b=lvl(k,'barrel'),s=lvl(k,'stock'),m=lvl(k,'mag'),o=lvl(k,'optic');
 return{dmg:W.dmg*(1+.04*b),spread:W.spread*(1-.08*b),range:W.range*(1+.06*b),rv:W.rv*(1-.12*s),rh:W.rh*(1-.12*s),mag:Math.round(W.mag*(1+.2*m)),reload:W.reload*(1-.06*m),shellT:W.shellT?W.shellT*(1-.06*m):0,zoom:W.zoom*(1+.12*o),adsSpread:W.adsSpread*(1-.08*o)};
 }
-const vmMats={dark:new THREE.MeshLambertMaterial({color:0x23272b}),mid:new THREE.MeshLambertMaterial({color:0x3d444b}),wood:new THREE.MeshLambertMaterial({color:0x6b4a2b}),skin:new THREE.MeshLambertMaterial({color:0xb88a66}),glove:new THREE.MeshLambertMaterial({color:0x3a3a2e}),red:new THREE.MeshBasicMaterial({color:0xff3a2a}),lens:new THREE.MeshBasicMaterial({color:0x6fa0c0})};
+const vmMats={dark:new THREE.MeshLambertMaterial({color:0x23272b}),mid:new THREE.MeshLambertMaterial({color:0x3d444b}),wood:new THREE.MeshLambertMaterial({color:0x6b4a2b}),skin:new THREE.MeshLambertMaterial({color:0xb88a66}),glove:new THREE.MeshLambertMaterial({color:0x3a3a2e}),red:new THREE.MeshBasicMaterial({color:0xff3a2a}),lens:new THREE.MeshBasicMaterial({color:0x6fa0c0}),tan:new THREE.MeshLambertMaterial({color:0x8a7a55})};
 function vb(g,w,h,d,mat,x,y,z,rx){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);if(rx)m.rotation.x=rx;g.add(m);return m}
 const VMB={
 pistol(g){vb(g,.07,.075,.28,vmMats.mid,0,0,-.1);vb(g,.06,.15,.08,vmMats.dark,0,-.09,0,.25);vb(g,.09,.09,.12,vmMats.glove,0,-.12,.03,.25);g.scale.setScalar(.75);g.position.set(.02,.05,-.08);return -.26},
@@ -405,6 +412,13 @@ shotgun(g){vb(g,.055,.055,.72,vmMats.dark,0,.025,-.32);vb(g,.085,.075,.22,vmMats
 smg(g){vb(g,.065,.1,.38,vmMats.dark,0,0,-.08);vb(g,.05,.06,.2,vmMats.mid,0,0,-.35);vb(g,.022,.022,.1,vmMats.mid,0,.005,-.5);vb(g,.04,.17,.06,vmMats.dark,0,-.13,-.06,-.2);vb(g,.04,.09,.05,vmMats.dark,0,-.1,.07,.3);vb(g,.045,.07,.22,vmMats.dark,0,-.01,.26);vb(g,.012,.04,.01,vmMats.red,0,.075,-.3);vb(g,.1,.09,.12,vmMats.glove,0,-.085,-.34);return -.57},
 ak(g){vb(g,.07,.1,.5,vmMats.dark,0,0,-.1);vb(g,.06,.06,.3,vmMats.wood,0,-.01,-.42);vb(g,.05,.04,.28,vmMats.mid,0,.045,-.4);vb(g,.024,.024,.16,vmMats.mid,0,.01,-.66);vb(g,.045,.18,.07,vmMats.mid,0,-.14,-.12,-.35);vb(g,.04,.1,.05,vmMats.wood,0,-.1,.08,.3);vb(g,.05,.1,.24,vmMats.wood,0,-.025,.32);vb(g,.012,.04,.01,vmMats.red,0,.075,-.2);vb(g,.1,.09,.13,vmMats.glove,0,-.085,-.4);return -.75},
 sniper(g){vb(g,.06,.09,.5,vmMats.dark,0,0,-.05);vb(g,.03,.03,.7,vmMats.mid,0,.01,-.62);vb(g,.05,.06,.14,vmMats.mid,0,.07,-.1);vb(g,.04,.04,.28,vmMats.dark,0,.075,-.12);vb(g,.056,.056,.02,vmMats.lens,0,.075,-.27);vb(g,.05,.11,.26,vmMats.wood,0,-.03,.28);vb(g,.04,.09,.05,vmMats.wood,0,-.09,.04,.3);vb(g,.1,.09,.13,vmMats.glove,0,-.07,-.4);return -.98},
+revolver(g){vb(g,.05,.06,.3,vmMats.mid,0,.02,-.14);vb(g,.07,.07,.09,vmMats.dark,0,.005,-.02);vb(g,.05,.12,.07,vmMats.wood,0,-.08,.05,.3);vb(g,.025,.03,.08,vmMats.dark,0,.07,-.26);vb(g,.09,.09,.12,vmMats.glove,0,-.11,.03,.25);g.scale.setScalar(.8);g.position.set(.02,.05,-.08);return -.34},
+p90(g){vb(g,.07,.12,.44,vmMats.dark,0,0,-.04);vb(g,.05,.035,.32,vmMats.mid,0,.085,-.05);vb(g,.022,.022,.1,vmMats.mid,0,.01,-.32);vb(g,.04,.1,.05,vmMats.mid,0,-.1,-.05,.15);vb(g,.05,.1,.12,vmMats.mid,0,-.06,.2);vb(g,.012,.03,.01,vmMats.red,0,.115,-.15);vb(g,.1,.09,.12,vmMats.glove,0,-.085,-.26);return -.42},
+scar(g){vb(g,.075,.11,.5,vmMats.tan,0,0,-.1);vb(g,.062,.07,.26,vmMats.dark,0,-.005,-.46);vb(g,.026,.026,.16,vmMats.dark,0,.01,-.7);vb(g,.045,.17,.07,vmMats.dark,0,-.13,-.1,.1);vb(g,.04,.1,.05,vmMats.tan,0,-.1,.06,.3);vb(g,.055,.1,.22,vmMats.tan,0,-.02,.32);vb(g,.05,.06,.14,vmMats.dark,0,.085,-.12);vb(g,.014,.014,.01,vmMats.red,0,.082,-.17);vb(g,.1,.09,.13,vmMats.glove,0,-.085,-.4);return -.8},
+m249(g){vb(g,.08,.12,.5,vmMats.dark,0,0,-.1);vb(g,.07,.08,.3,vmMats.mid,0,-.005,-.48);vb(g,.03,.03,.18,vmMats.dark,0,.01,-.78);vb(g,.14,.12,.16,vmMats.mid,0,-.14,-.06);vb(g,.04,.1,.05,vmMats.dark,0,-.1,.08,.3);vb(g,.055,.1,.24,vmMats.dark,0,-.02,.33);vb(g,.05,.05,.3,vmMats.mid,0,.085,-.25);vb(g,.012,.04,.01,vmMats.red,0,.12,-.1);vb(g,.1,.09,.13,vmMats.glove,0,-.07,-.46);return -.9},
+mk14(g){vb(g,.065,.1,.5,vmMats.dark,0,0,-.08);vb(g,.05,.065,.34,vmMats.wood,0,-.01,-.44);vb(g,.026,.026,.2,vmMats.mid,0,.01,-.76);vb(g,.04,.04,.22,vmMats.dark,0,.075,-.1);vb(g,.046,.046,.02,vmMats.lens,0,.075,-.22);vb(g,.045,.15,.07,vmMats.dark,0,-.13,-.1,.1);vb(g,.05,.11,.28,vmMats.wood,0,-.03,.3);vb(g,.04,.09,.05,vmMats.wood,0,-.09,.05,.3);vb(g,.1,.09,.13,vmMats.glove,0,-.08,-.42);return -.88},
+aa12(g){vb(g,.08,.11,.5,vmMats.dark,0,0,-.1);vb(g,.055,.055,.3,vmMats.mid,0,.01,-.5);vb(g,.07,.07,.12,vmMats.mid,0,.01,-.68);vb(g,.07,.16,.1,vmMats.mid,0,-.13,-.02,.05);vb(g,.04,.1,.05,vmMats.dark,0,-.1,.1,.3);vb(g,.05,.1,.24,vmMats.dark,0,-.02,.34);vb(g,.01,.04,.01,vmMats.red,0,.075,-.2);vb(g,.1,.09,.13,vmMats.glove,0,-.085,-.42);return -.78},
+m82(g){vb(g,.07,.1,.6,vmMats.dark,0,0,-.05);vb(g,.035,.035,.8,vmMats.mid,0,.01,-.7);vb(g,.06,.06,.1,vmMats.dark,0,.01,-1.12);vb(g,.05,.06,.16,vmMats.mid,0,.07,-.1);vb(g,.045,.045,.34,vmMats.dark,0,.08,-.1);vb(g,.06,.06,.02,vmMats.lens,0,.08,-.29);vb(g,.06,.12,.3,vmMats.mid,0,-.03,.34);vb(g,.04,.09,.05,vmMats.dark,0,-.09,.05,.3);vb(g,.06,.14,.1,vmMats.dark,0,-.12,-.08);vb(g,.1,.09,.13,vmMats.glove,0,-.07,-.5);return -1.2},
 m4(g){vb(g,.07,.11,.46,vmMats.dark,0,0,-.1);vb(g,.06,.07,.22,vmMats.mid,0,-.005,-.42);vb(g,.025,.025,.14,vmMats.mid,0,.01,-.62);vb(g,.045,.17,.07,vmMats.mid,0,-.13,-.1,.08);vb(g,.04,.1,.05,vmMats.dark,0,-.1,.06,.3);vb(g,.05,.09,.2,vmMats.dark,0,-.02,.3);vb(g,.05,.05,.09,vmMats.dark,0,.08,-.12);vb(g,.014,.014,.01,vmMats.red,0,.082,-.17);vb(g,.1,.09,.13,vmMats.glove,0,-.085,-.36);return -.7}
 };
 function buildVM(k){
@@ -454,7 +468,7 @@ if(kind==='ammo'){g.add(new THREE.Mesh(pkG.ammo,pkM.ammo));const s=new THREE.Mes
 else{g.add(new THREE.Mesh(pkG.hp,pkM.hp));const a=new THREE.Mesh(pkG.crossA,pkM.red);a.position.y=.16;g.add(a);const b=new THREE.Mesh(pkG.crossB,pkM.red);b.position.y=.16;g.add(b)}
 g.position.set(x,.3,z);scene.add(g);pickups.push({kind,g,x,z,t:Math.random()*6,life:30});
 }
-const PRICE={smg:1500,shotgun:2500,ak:4500,m4:5000,sniper:6500};
+const PRICE={revolver:1800,smg:1500,p90:3000,shotgun:2500,aa12:5200,m4:5000,scar:5800,ak:4500,mk14:6200,m249:7200,sniper:6500,m82:9500};
 const TIER={pistol:.5,smg:.8,shotgun:1,m4:1.2,ak:1.2,sniper:1.5};
 const UPN=[['barrel','Cano','+4% dano, +8% precisão, +6% alcance'],['stock','Coronha','-12% de recuo'],['mag','Carregador','+20% munição, recarga 6% mais rápida'],['optic','Mira','+12% zoom, mira mais precisa']];
 const UBASE=[400,800,1500];
@@ -520,8 +534,8 @@ function snap(){return{v:1,earn:S.earn,spend:S.spend,own:S.own,up:S.up,bestWave:
 function mergeIn(o){
 if(!o||typeof o!=='object')return false;
 for(const f of['earn','spend']){const r=o[f];if(r&&typeof r==='object')for(const d in r){const v=+r[d];if(d.length<=24&&isFinite(v)&&v>(S[f][d]||0))S[f][d]=v}}
-if(o.own)for(const k in o.own)if(WEAPONS[k]&&o.own[k])S.own[k]=1;
-if(o.up)for(const k in o.up)if(WEAPONS[k]&&o.up[k]){S.up[k]=S.up[k]||{};for(const c in o.up[k]){if(!UPN.some(u=>u[0]===c))continue;const v=Math.min(3,o.up[k][c]|0);if(v>(S.up[k][c]|0))S.up[k][c]=v}}
+if(o.own)for(const k in o.own)if(/^[a-z0-9]{1,16}$/.test(k)&&!(k in Object.prototype)&&o.own[k])S.own[k]=1;
+if(o.up)for(const k in o.up)if(/^[a-z0-9]{1,16}$/.test(k)&&!(k in Object.prototype)&&o.up[k]&&typeof o.up[k]==='object'){S.up[k]=S.up[k]||{};for(const c in o.up[k]){if(!UPN.some(u=>u[0]===c))continue;const v=Math.min(3,o.up[k][c]|0);if(v>(S.up[k][c]|0))S.up[k][c]=v}}
 for(const f of['bestWave','bestScore','bestAcc','totalKills','games'])S[f]=Math.max(S[f]||0,+o[f]||0);
 persist();return true;
 }
